@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
+import { MAIL_CONFIGURED, sendContactMessage } from "@backend/services/mail";
 
 /* Contact endpoint.
  *
- * Out of the box this validates the submission and writes it to the server
- * log, so the form works the moment you run `npm run dev`. To actually receive
- * mail, set these in .env.local and uncomment the Resend block below:
- *
- *   RESEND_API_KEY=re_xxx
- *   CONTACT_TO=rishabh1839@gmail.com
- *
- * (Any provider works — Resend, SendGrid, Nodemailer with SMTP.)
+ * Delivery is configured through the environment (see backend/services/mail.js).
+ * On a deployment with no SMTP credentials the submission is logged and the
+ * caller is told plainly that mail is not configured - the form must never
+ * answer "message received" for a message that went nowhere.
  */
+
+export const runtime = "nodejs"; // nodemailer opens a socket; not an Edge API
+export const dynamic = "force-dynamic";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const hits = new Map(); // naive per-IP throttle, resets when the server restarts
@@ -32,6 +32,12 @@ export async function POST(request) {
     return NextResponse.json({ error: "Send the message as JSON." }, { status: 400 });
   }
 
+  /* Honeypot: a field no human sees and no human fills in. Answer a bot with
+     the same success it would get for a real send, so it learns nothing. */
+  if (String(body.company || "").trim()) {
+    return NextResponse.json({ ok: true, message: "Message received." });
+  }
+
   const name = String(body.name || "").trim();
   const email = String(body.email || "").trim();
   const subject = String(body.subject || "").trim() || "Portfolio enquiry";
@@ -46,39 +52,41 @@ export async function POST(request) {
   if (message.length > 5000) {
     return NextResponse.json({ error: "Please keep the message under 5000 characters." }, { status: 400 });
   }
+  if (name.length > 120 || subject.length > 200) {
+    return NextResponse.json({ error: "That name or subject is too long." }, { status: 400 });
+  }
+  /* A newline in a header field is how header injection starts. */
+  if (/[\r\n]/.test(name) || /[\r\n]/.test(email) || /[\r\n]/.test(subject)) {
+    return NextResponse.json({ error: "That submission looks malformed." }, { status: 400 });
+  }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (tooMany(ip)) {
     return NextResponse.json({ error: "Too many messages from this address. Try again later." }, { status: 429 });
   }
 
-  // eslint-disable-next-line no-console
-  console.log("[contact]", { at: new Date().toISOString(), name, email, subject, message });
-
-  /*
-  if (process.env.RESEND_API_KEY) {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "Portfolio <onboarding@resend.dev>",
-        to: [process.env.CONTACT_TO],
-        reply_to: email,
-        subject: `[portfolio] ${subject}`,
-        text: `From: ${name} <${email}>\n\n${message}`,
-      }),
-    });
-    if (!res.ok) {
-      return NextResponse.json({ error: "The mail service refused the message." }, { status: 502 });
-    }
+  if (!MAIL_CONFIGURED) {
+    // eslint-disable-next-line no-console
+    console.log("[contact] SMTP not configured, logging only", { name, email, subject });
+    return NextResponse.json(
+      { error: "Mail is not configured on this deployment, so the message was not sent." },
+      { status: 503 }
+    );
   }
-  */
+
+  try {
+    await sendContactMessage({ name, email, subject, message });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error("[contact] send failed:", err?.message || err);
+    return NextResponse.json(
+      { error: "The mail server refused the message. Please email me directly." },
+      { status: 502 }
+    );
+  }
 
   return NextResponse.json({
     ok: true,
-    message: "Message received. I'll reply within a day or two.",
+    message: "Message sent. I'll reply within a day or two.",
   });
 }

@@ -16,7 +16,8 @@ const ROWS = (p) => [
 export default function Contact() {
   const { profile: PROFILE } = useContent();
 
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  /* `company` is the honeypot: hidden from people, irresistible to bots. */
+  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "", company: "" });
   const [state, setState] = useState({ status: "idle", msg: "" });
   const [copied, setCopied] = useState("");
 
@@ -38,7 +39,7 @@ export default function Contact() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "The server rejected the message.");
       setState({ status: "sent", msg: data.message || "Message received. I'll reply within a day or two." });
-      setForm({ name: "", email: "", subject: "", message: "" });
+      setForm({ name: "", email: "", subject: "", message: "", company: "" });
     } catch (err) {
       setState({
         status: "error",
@@ -144,6 +145,21 @@ export default function Contact() {
                 Quick message
               </span>
               <h3 className="mt-2 font-display text-[22px] font-bold tracking-tight text-ink">Send a message</h3>
+
+              {/* Honeypot. Off-screen rather than display:none, which some bots
+                  check for, and taken out of the tab order and the a11y tree. */}
+              <div aria-hidden="true" className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden">
+                <label htmlFor="c-company">Company</label>
+                <input
+                  id="c-company"
+                  name="company"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.company}
+                  onChange={set("company")}
+                />
+              </div>
               <div className="mt-6 grid gap-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>

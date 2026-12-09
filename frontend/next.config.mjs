@@ -18,6 +18,18 @@ const nextConfig = {
      NEXT_DIST_DIR=.next-check npx next build */
   distDir: process.env.NEXT_DIST_DIR || ".next",
 
+  /* backend/ is compiled from outside this directory, so Node would look for
+     its packages in backend/node_modules and the repo root. Everything is
+     installed once, here, and both deploy pipelines only run an install in
+     frontend/ - so point webpack at this node_modules for those files too. */
+  webpack: (config) => {
+    config.resolve.modules = [
+      ...(config.resolve.modules || []),
+      path.join(here, "node_modules"),
+    ];
+    return config;
+  },
+
   /* On a mirror (CONTENT_ORIGIN set), images and PDFs uploaded through the
      origin's admin panel exist only there: fetch any upload this deployment
      does not have itself from the origin. */
