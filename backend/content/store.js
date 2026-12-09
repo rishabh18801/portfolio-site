@@ -1,0 +1,159 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { freshDefaults } from "./defaults";
+import { SECTIONS } from "./schema";
+
+/* The store is a single JSON document on disk. It holds only the sections that
+   have been edited; anything missing falls back to the shipped defaults, so a
+   deleted or corrupt file costs nothing but the edits. */
+
+/* Commands run from frontend/, so the default store sits one level up in
+   backend/storage. Set CONTENT_DIR to put it anywhere else — on a server that
+   is usually a path on a persistent volume. */
+const DATA_DIR = process.env.CONTENT_DIR
+  ? path.resolve(process.env.CONTENT_DIR)
+  : path.join(process.cwd(), "..", "backend", "storage");
+const FILE = path.join(DATA_DIR, "portfolio.json");
+const BACKUP_DIR = path.join(DATA_DIR, "backups");
+
+let cache = null; // { mtimeMs, overrides }
+let writeChain = Promise.resolve(); // serialises writes within this process
+
+function isPlainObject(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+/* Section-aware merge: objects and maps merge key by key, lists and scalars are
+   replaced whole (a list that was edited is authoritative — otherwise deleting
+   the last project would silently bring the default one back). */
+function mergeContent(defaults, overrides) {
+  const out = { ...defaults };
+  if (!isPlainObject(overrides)) return out;
+
+  for (const [key, value] of Object.entries(overrides)) {
+    const section = SECTIONS[key];
+    if (!section) {
+      if (key === "version" || key === "updatedAt") out[key] = value;
+      continue;
+    }
+    if (section.kind === "object" && isPlainObject(value) && isPlainObject(defaults[key])) {
+      out[key] = { ...defaults[key], ...value };
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+async function readOverrides() {
+  let stat;
+  try {
+    stat = await fs.stat(FILE);
+  } catch {
+    cache = null;
+    return {};
+  }
+  if (cache && cache.mtimeMs === stat.mtimeMs) return cache.overrides;
+
+  try {
+    const raw = await fs.readFile(FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    const overrides = isPlainObject(parsed) ? parsed : {};
+    cache = { mtimeMs: stat.mtimeMs, overrides };
+    return overrides;
+  } catch (err) {
+    // A broken file must never take the site down.
+    console.error("[content] could not read the store, serving defaults:", err.message);
+    return {};
+  }
+}
+
+/** The whole site content: defaults with every saved edit applied. */
+export async function getContent() {
+  const overrides = await readOverrides();
+  return mergeContent(freshDefaults(), overrides);
+}
+
+/** One section, defaults included. */
+export async function getSectionData(key) {
+  const content = await getContent();
+  return content[key];
+}
+
+async function writeOverrides(overrides) {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const payload = { ...overrides, version: 1, updatedAt: new Date().toISOString() };
+  const body = `${JSON.stringify(payload, null, 2)}\n`;
+  const tmp = `${FILE}.${process.pid}.${Date.now()}.tmp`;
+  await fs.writeFile(tmp, body, "utf8");
+  await fs.rename(tmp, FILE); // atomic: a reader never sees half a document
+  cache = null;
+  return payload;
+}
+
+async function backup() {
+  try {
+    const raw = await fs.readFile(FILE, "utf8");
+    await fs.mkdir(BACKUP_DIR, { recursive: true });
+    const name = `portfolio-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    await fs.writeFile(path.join(BACKUP_DIR, name), raw, "utf8");
+    await pruneBackups();
+  } catch {
+    /* nothing saved yet — nothing to back up */
+  }
+}
+
+async function pruneBackups(keep = 20) {
+  try {
+    const files = (await fs.readdir(BACKUP_DIR)).filter((f) => f.endsWith(".json")).sort();
+    for (const stale of files.slice(0, Math.max(0, files.length - keep))) {
+      await fs.unlink(path.join(BACKUP_DIR, stale)).catch(() => {});
+    }
+  } catch {
+    /* no backup directory yet */
+  }
+}
+
+/* Every mutation runs through here: read, transform, back up, write — one at a
+   time, so two requests saving at once cannot lose each other's work. */
+export function mutate(fn) {
+  const run = writeChain.then(async () => {
+    const overrides = await readOverrides();
+    const current = mergeContent(freshDefaults(), overrides);
+    const result = await fn(current, overrides);
+    const next = result?.overrides ?? result;
+    await backup();
+    const saved = await writeOverrides(next);
+    return { saved, value: result?.value };
+  });
+  // keep the chain alive even when this mutation fails
+  writeChain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+/** Drop every edit for one section, or for the whole site. */
+export async function reset(sectionKey) {
+  return mutate((_content, overrides) => {
+    if (!sectionKey) return { overrides: {}, value: null };
+    const next = { ...overrides };
+    delete next[sectionKey];
+    return { overrides: next, value: null };
+  });
+}
+
+export async function storeStatus() {
+  const overrides = await readOverrides();
+  const edited = Object.keys(overrides).filter((k) => SECTIONS[k]);
+  let exists = true;
+  try {
+    await fs.stat(FILE);
+  } catch {
+    exists = false;
+  }
+  return { file: FILE, exists, edited, updatedAt: overrides.updatedAt ?? null };
+}
+
+export { FILE as CONTENT_FILE, DATA_DIR as CONTENT_DIR };

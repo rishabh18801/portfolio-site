@@ -1,0 +1,11 @@
+node_modules
+.next
+.next-check/
+out
+.env*.local
+.DS_Store
+*.log
+
+# The admin panel's saved snapshots and uploaded media
+/backend/storage/backups/
+/frontend/public/uploads/

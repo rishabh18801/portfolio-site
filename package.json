@@ -1,0 +1,13 @@
+{
+  "name": "rishabh-jaiswal-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portfolio site. frontend/ is the Next.js app; backend/ is the content store, auth and services it runs on.",
+  "scripts": {
+    "dev": "npm --prefix frontend run dev --",
+    "build": "npm --prefix frontend run build --",
+    "start": "npm --prefix frontend run start --",
+    "lint": "npm --prefix frontend run lint",
+    "install:all": "npm --prefix frontend install"
+  }
+}

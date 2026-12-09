@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Direction: minimal corporate. White paper, one deep indigo accent, hairline
+   rules instead of boxes-everywhere, generous whitespace, mono for metadata. */
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --surface: #f7f8fa;
+  --ink: #10151c;
+  --muted: #6b7683;
+  --line: #e4e8ee;
+  --accent: #2d4ad0;
+  --signal: #0f7a5a;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+  letter-spacing: -0.022em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: #d9e0fb;
+  color: var(--ink);
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-page px-5 sm:px-6;
+  }
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted;
+  }
+  .card {
+    @apply rounded-2xl border border-line/90 bg-paper/85 p-6 shadow-card ring-1 ring-inset ring-white/75 backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 sm:p-7;
+  }
+  .card-hover {
+    @apply hover:-translate-y-0.5 hover:border-accent/25 hover:shadow-card-hover;
+  }
+  .chip {
+    @apply rounded-lg border border-line/90 bg-surface/90 px-2.5 py-1 font-ui text-[12.5px] font-medium text-ink2 transition-colors hover:border-ink/20 hover:bg-paper;
+  }
+  .chip-hot {
+    @apply border-accent/25 bg-accentSoft/90 text-accent hover:border-accent/45 hover:bg-accentSoft;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-paper/95 px-5 py-3 font-ui text-[14.5px] font-semibold no-underline shadow-[0_1px_2px_rgba(16,21,28,0.04)] backdrop-blur-sm transition-all duration-200 hover:-translate-y-[1px] hover:border-ink/25 hover:bg-surface hover:shadow-[0_6px_16px_-6px_rgba(16,21,28,0.12)] active:translate-y-0;
+  }
+  .btn-primary {
+    @apply border-accent bg-gradient-to-b from-[#3554e0] to-accent text-white shadow-glow hover:border-[#243dad] hover:from-[#2d4ad0] hover:to-[#2239a8] hover:shadow-[0_12px_28px_-6px_rgba(45,74,208,0.55)];
+  }
+  .seg {
+    @apply relative rounded-full px-3.5 py-1.5 font-mono text-[12.5px] transition-colors;
+  }
+  .seg-on {
+    @apply bg-ink text-white shadow-sm;
+  }
+  .seg-off {
+    @apply border border-line bg-paper/80 text-muted hover:border-ink/25 hover:text-ink;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-paper/95 px-3.5 py-2.5 text-[14.5px] text-ink outline-none transition-all placeholder:text-muted/65 focus:border-accent focus:bg-paper focus:ring-4 focus:ring-accent/10;
+  }
+  .link-underline {
+    @apply underline decoration-line underline-offset-4 transition-colors hover:decoration-accent;
+  }
+}
+
+
+/* decorative: faint engineering grid + soft accent wash behind the hero */
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(16, 21, 28, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 21, 28, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(120% 85% at 50% 0%, #000 35%, transparent 78%);
+  mask-image: radial-gradient(120% 85% at 50% 0%, #000 35%, transparent 78%);
+}
+
+.glow::before {
+  content: "";
+  position: absolute;
+  inset: -20% 0 auto 0;
+  height: 520px;
+  pointer-events: none;
+  background:
+    radial-gradient(640px 280px at 78% 18%, rgba(45, 74, 208, 0.1), transparent 70%),
+    radial-gradient(520px 260px at 8% 6%, rgba(15, 122, 90, 0.07), transparent 72%);
+}
+
+.marquee {
+  animation: slide 38s linear infinite;
+}
+.marquee:hover {
+  animation-play-state: paused;
+}
+@keyframes slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.dotted-rule {
+  background-image: radial-gradient(circle, var(--line) 1.2px, transparent 1.2px);
+  background-size: 8px 8px;
+  height: 1.2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-blink,
+  .marquee {
+    animation: none;
+  }
+}
+
+/* Screenshot frames: full-page captures are very tall, so cap the frame and
+   let the image scroll inside it rather than stretching the whole row. */
+.shot-frame {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(16, 21, 28, 0.22) transparent;
+}
+.shot-frame::-webkit-scrollbar { width: 8px; }
+.shot-frame::-webkit-scrollbar-track { background: transparent; }
+.shot-frame::-webkit-scrollbar-thumb {
+  background: rgba(16, 21, 28, 0.18);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.shot-frame:hover::-webkit-scrollbar-thumb { background: rgba(16, 21, 28, 0.3); background-clip: content-box; }
