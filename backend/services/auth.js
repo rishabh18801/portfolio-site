@@ -1,5 +1,5 @@
-import { checkCredentials, createSession, USING_DEFAULT_PASSWORD } from "../auth";
-import { badRequest, tooMany, unauthorized } from "../errors";
+import { ADMIN_DISABLED, checkCredentials, createSession, USING_DEFAULT_PASSWORD } from "../auth";
+import { HttpError, badRequest, tooMany, unauthorized } from "../errors";
 
 export { SESSION_COOKIE, clearedCookie, readSession, sessionCookie, USING_DEFAULT_PASSWORD } from "../auth";
 
@@ -19,6 +19,12 @@ function throttled(ip) {
 export async function signIn({ username, password, ip = "local" }) {
   if (username === undefined || password === undefined) {
     throw badRequest("Send a username and a password.");
+  }
+  if (ADMIN_DISABLED) {
+    throw new HttpError(
+      503,
+      "The admin panel is switched off on this deployment: set ADMIN_PASSWORD and AUTH_SECRET in its environment variables.",
+    );
   }
   if (throttled(ip)) throw tooMany("Too many attempts. Wait fifteen minutes and try again.");
   if (!checkCredentials(username, password)) {

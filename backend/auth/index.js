@@ -7,7 +7,9 @@
  *   AUTH_SECRET=<a long random string>
  *
  * Without them the panel falls back to admin / admin123 so `npm run dev` works
- * out of the box — change it before the site goes anywhere public.
+ * out of the box. A production build never uses that fallback: with no
+ * ADMIN_PASSWORD it refuses every sign-in and every session, because the
+ * fallback password and the secret derived from it are public in this repo.
  *
  * The session is a signed token in an httpOnly cookie: "<payload>.<hmac>".
  * Nothing is stored server-side, and the signature is checked with Web Crypto,
@@ -23,6 +25,9 @@ const SECRET =
   process.env.AUTH_SECRET || `dev-only-secret::${ADMIN_USERNAME}::${ADMIN_PASSWORD}`;
 
 export const USING_DEFAULT_PASSWORD = !process.env.ADMIN_PASSWORD;
+
+/** True on a production build that was deployed without ADMIN_PASSWORD. */
+export const ADMIN_DISABLED = USING_DEFAULT_PASSWORD && process.env.NODE_ENV === "production";
 
 const enc = new TextEncoder();
 
@@ -61,6 +66,7 @@ function safeEqual(a, b) {
 }
 
 export function checkCredentials(username, password) {
+  if (ADMIN_DISABLED) return false;
   const u = safeEqual(String(username ?? ""), ADMIN_USERNAME);
   const p = safeEqual(String(password ?? ""), ADMIN_PASSWORD);
   return u && p;
@@ -75,7 +81,7 @@ export async function createSession(username) {
 /** Returns the session payload, or null when the token is absent, tampered
     with or expired. */
 export async function readSession(token) {
-  if (!token || typeof token !== "string") return null;
+  if (ADMIN_DISABLED || !token || typeof token !== "string") return null;
   const [payload, signature] = token.split(".");
   if (!payload || !signature) return null;
 
