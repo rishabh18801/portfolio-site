@@ -2,17 +2,23 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useContent, useRoles } from "@/lib/content-context";
+import { useContent, useRoles, useSkillBars } from "@/lib/content-context";
 import { Ico } from "./icons";
 import { CountUp, Reveal, SectionBg } from "./ui";
 
 export default function Hero({ roleKey, setRoleKey }) {
   const { profile: PROFILE, stats: STATS, resumes: RESUMES } = useContent();
   const ROLES = useRoles();
+  const SKILL_BARS = useSkillBars();
   const r = ROLES[roleKey] ?? Object.values(ROLES)[0];
   const resume = RESUMES.find((x) => x.key === roleKey) ?? RESUMES[0];
   if (!r) return null;
   const reduce = useReducedMotion();
+
+  /* three groups keeps the hero from growing past the copy beside it */
+  const groups = (r?.skills || []).slice(0, 3);
+  const skillCount = (r?.skills || []).reduce((n, g) => n + (g.items?.length || 0), 0);
+  const bars = (SKILL_BARS[roleKey] || []).slice(0, 3);
 
   return (
     <section id="top" className="glow relative overflow-clip border-b border-line">
@@ -106,86 +112,101 @@ export default function Hero({ roleKey, setRoleKey }) {
             </div>
           </Reveal>
 
-          {/* Dark obsidian flagship telemetry console floating over the bright glass artwork */}
+          {/* The stack for whichever role is selected, read from the content
+              store. The old panel was a hand-written log that said the same
+              thing for all three roles, so the toggle above it changed the
+              headline and nothing else. */}
           <Reveal delay={0.1}>
-            <div className="relative overflow-hidden rounded-2xl border border-[#1f293d] bg-[#0c111b] text-[#e5ebf5] shadow-[0_28px_64px_-22px_rgba(16,21,28,0.45),0_0_0_1px_rgba(255,255,255,0.06)]">
-              {/* subtle ambient glow inside the terminal */}
-              <div
-                className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#2d4ad0]/25 blur-3xl"
-                aria-hidden="true"
-              />
-              <div
-                className="pointer-events-none absolute -bottom-24 -left-16 h-48 w-48 rounded-full bg-[#0f7a5a]/20 blur-3xl"
-                aria-hidden="true"
-              />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={roleKey}
+                initial={reduce ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduce ? undefined : { opacity: 0, y: -10 }}
+                transition={{ duration: 0.28 }}
+                className="relative overflow-hidden rounded-2xl border border-[#1f293d] bg-[#0c111b] text-[#e5ebf5] shadow-[0_28px_64px_-22px_rgba(16,21,28,0.45),0_0_0_1px_rgba(255,255,255,0.06)]"
+              >
+                <div
+                  className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#2d4ad0]/25 blur-3xl"
+                  aria-hidden="true"
+                />
+                <div
+                  className="pointer-events-none absolute -bottom-24 -left-16 h-48 w-48 rounded-full bg-[#0f7a5a]/20 blur-3xl"
+                  aria-hidden="true"
+                />
 
-              <div className="relative flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/85" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/85" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]/85" />
-                  <span className="ml-2 font-mono text-[11.5px] text-white/60">agent_failover.log</span>
+                <div className="relative flex items-center justify-between gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-3">
+                  <span className="truncate font-mono text-[11.5px] text-white/60">
+                    <span className="text-white/35">~/</span>
+                    {roleKey}.stack
+                  </span>
+                  <span className="shrink-0 rounded-full border border-[#6ee7b7]/25 bg-[#6ee7b7]/10 px-2 py-0.5 font-mono text-[10.5px] tracking-[0.08em] text-[#6ee7b7]/90">
+                    {skillCount} tools
+                  </span>
                 </div>
-                <span className="font-mono text-[11px] tracking-[0.08em] text-[#6ee7b7]/75">
-                  failover ready
-                </span>
-              </div>
 
-              <div className="relative space-y-2 px-5 py-5 font-mono text-[12.3px] leading-relaxed">
-                <p>
-                  <span className="text-white/40">12:04:11</span>{" "}
-                  <span className="text-[#8ea6ff]">sales_agent</span>{" "}
-                  <span className="text-white/80">token quota exhausted</span>
-                </p>
-                <p>
-                  <span className="text-white/40">12:04:11</span>{" "}
-                  <span className="text-[#fbbf24]">router</span>{" "}
-                  <span className="text-white/80">handing off → backup_agent</span>
-                </p>
-                <p>
-                  <span className="text-white/40">12:04:12</span>{" "}
-                  <span className="text-[#6ee7b7]">backup_agent</span>{" "}
-                  <span className="text-white/80">context restored (14 turns)</span>
-                </p>
-                <p>
-                  <span className="text-white/40">12:04:12</span>{" "}
-                  <span className="text-[#6ee7b7]">backup_agent</span>{" "}
-                  <span className="text-white/80">reply delivered · 0 dropped requests</span>
-                </p>
+                <div className="relative grid gap-4 px-5 py-5">
+                  {groups.map((g) => (
+                    <div key={g.h}>
+                      <p className="mb-2 flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/40">
+                        <span
+                          className={`h-1 w-1 rounded-full ${g.hot ? "bg-[#6ee7b7]" : "bg-white/30"}`}
+                          aria-hidden="true"
+                        />
+                        {g.h}
+                      </p>
+                      <ul className="flex flex-wrap gap-1.5">
+                        {(g.items || []).slice(0, 6).map((item) => (
+                          <li
+                            key={item}
+                            className={`rounded-md border px-2 py-1 font-mono text-[11.5px] ${
+                              g.hot
+                                ? "border-[#8ea6ff]/30 bg-[#8ea6ff]/10 text-[#c7d4ff]"
+                                : "border-white/10 bg-white/[0.04] text-white/70"
+                            }`}
+                          >
+                            {item}
+                          </li>
+                        ))}
+                        {(g.items || []).length > 6 ? (
+                          <li className="px-1 py-1 font-mono text-[11.5px] text-white/35">
+                            +{g.items.length - 6}
+                          </li>
+                        ) : null}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
 
-                <div className="!mt-4 border-t border-white/10 pt-4">
-                  <p>
-                    <span className="text-[#8ea6ff]">router.explain</span>
-                    <span className="text-white/45">()</span>
-                  </p>
-                  <p className="mt-1 text-white/80">
-                    → routine queries resolved via <span className="text-[#6ee7b7]">PostgreSQL</span>
-                  </p>
-                  <p className="text-white/80">
-                    → LLM tokens <span className="text-[#6ee7b7]">▼ ~40%</span> month over month
-                  </p>
-                  <p className="mt-1">
-                    <span className="text-white/45">$</span>{" "}
-                    <span className="ml-1 inline-block h-[13px] w-[7px] translate-y-[2px] animate-blink bg-[#8ea6ff]" />
-                  </p>
-                </div>
-              </div>
+                {bars.length ? (
+                  <div className="relative grid gap-2.5 border-t border-white/10 bg-white/[0.02] px-5 py-4">
+                    {bars.map((b) => (
+                      <div key={b.n} className="grid gap-1.5">
+                        <div className="flex items-baseline justify-between gap-3 font-mono text-[11px]">
+                          <span className="truncate text-white/65">{b.n}</span>
+                          <span className="shrink-0 tabular-nums text-white/35">{b.v}</span>
+                        </div>
+                        <div className="h-1 overflow-hidden rounded-full bg-white/10">
+                          <motion.div
+                            className="h-full rounded-full bg-gradient-to-r from-[#8ea6ff] to-[#6ee7b7]"
+                            initial={reduce ? false : { width: 0 }}
+                            animate={{ width: `${b.v}%` }}
+                            transition={{ duration: 0.7, ease: [0.2, 0.7, 0.3, 1] }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
 
-              <div className="relative grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 bg-white/[0.02] text-center font-mono text-[10.5px] text-white/60">
-                <div className="px-3 py-2.5">
-                  <span className="block font-semibold text-[#6ee7b7]">SQL First</span>
-                  <span>Direct cache</span>
-                </div>
-                <div className="px-3 py-2.5">
-                  <span className="block font-semibold text-[#8ea6ff]">Reserved</span>
-                  <span>Backup quota</span>
-                </div>
-                <div className="px-3 py-2.5">
-                  <span className="block font-semibold text-white">0 Dropped</span>
-                  <span>Live SLA</span>
-                </div>
-              </div>
-            </div>
+                <Link
+                  href="/#skills"
+                  className="relative flex items-center justify-center gap-1.5 border-t border-white/10 px-5 py-3 font-mono text-[11.5px] text-white/50 no-underline transition-colors hover:bg-white/[0.03] hover:text-[#c7d4ff]"
+                >
+                  See the full stack <Ico.arrow />
+                </Link>
+              </motion.div>
+            </AnimatePresence>
           </Reveal>
         </div>
 
