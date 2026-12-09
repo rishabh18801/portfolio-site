@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import Scramble from "./Scramble";
 
 /* ---------- motion helpers ---------- */
 export function Reveal({ children, delay = 0, y = 14, className = "" }) {
@@ -37,7 +38,11 @@ export function SectionHead({ n, title, note, action, label }) {
           {n}
         </span>
         {label ? (
-          <span className="font-ui text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">{label}</span>
+          <Scramble
+            text={label}
+            on="view"
+            className="font-ui text-[11px] font-semibold uppercase tracking-[0.22em] text-muted"
+          />
         ) : null}
         <span className="h-px flex-1 bg-gradient-to-r from-line to-transparent" aria-hidden="true" />
       </div>

@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useContent, useRoles, useSkillBars } from "@/lib/content-context";
 import { Ico } from "./icons";
 import { CountUp, Reveal, SectionBg } from "./ui";
+import Scramble from "./Scramble";
 
 export default function Hero({ roleKey, setRoleKey }) {
   const { profile: PROFILE, stats: STATS, resumes: RESUMES, projects: PROJECTS } = useContent();
@@ -32,11 +33,11 @@ export default function Hero({ roleKey, setRoleKey }) {
     <section id="top" className="glow relative overflow-clip border-b border-line">
       <SectionBg src="/bg/hero.webp" veilClass="bg-gradient-to-r from-paper/75 via-paper/35 to-paper/10" />
       <div className="wrap relative pb-16 pt-14 sm:pb-20 sm:pt-20">
-        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
           <Reveal>
             <div className="flex items-center gap-3 font-mono text-[11.5px] text-ink2">
               <span className="h-px w-7 shrink-0 bg-signal" aria-hidden="true" />
-              Open to AI &amp; backend roles · {PROFILE.location}
+              <Scramble text={`Open to AI & backend roles · ${PROFILE.location}`} />
             </div>
 
             <h1 className="mt-6 font-display text-[clamp(42px,6.8vw,74px)] font-extrabold leading-[0.98] tracking-[-0.03em] text-ink">
@@ -56,7 +57,7 @@ export default function Hero({ roleKey, setRoleKey }) {
                     {r.title}
                   </p>
                   <span className="hidden h-4 w-px bg-line sm:inline-block" aria-hidden="true" />
-                  <p className="font-mono text-[12.5px] text-muted">{r.sub}</p>
+                  <Scramble as="p" text={r.sub} className="font-mono text-[12.5px] text-muted" />
                 </div>
                 <p className="mt-5 max-w-[60ch] text-[16px] leading-[1.68] text-ink2">{r.summary}</p>
               </motion.div>
@@ -132,7 +133,9 @@ export default function Hero({ roleKey, setRoleKey }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduce ? undefined : { opacity: 0, y: -10 }}
                 transition={{ duration: 0.28 }}
-                className="relative overflow-hidden rounded-2xl border border-[#1f293d] bg-[#0c111b] text-[#e5ebf5] shadow-[0_28px_64px_-22px_rgba(16,21,28,0.45),0_0_0_1px_rgba(255,255,255,0.06)]"
+                /* capped to the viewport so the hero always fits the page;
+                   only the skill list scrolls, the rest stays put */
+                className="relative flex max-h-[calc(100vh-7rem)] flex-col overflow-hidden rounded-2xl border border-[#1f293d] bg-[#0c111b] text-[#e5ebf5] shadow-[0_28px_64px_-22px_rgba(16,21,28,0.45),0_0_0_1px_rgba(255,255,255,0.06)]"
               >
                 <div
                   className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#2d4ad0]/25 blur-3xl"
@@ -143,17 +146,18 @@ export default function Hero({ roleKey, setRoleKey }) {
                   aria-hidden="true"
                 />
 
-                <div className="relative flex items-center justify-between gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-3">
+                <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-3">
                   <span className="truncate font-mono text-[11.5px] text-white/60">
                     <span className="text-white/35">~/</span>
-                    {roleKey}.stack
+                    <Scramble text={`${roleKey}.stack`} />
                   </span>
-                  <span className="shrink-0 rounded-full border border-[#6ee7b7]/25 bg-[#6ee7b7]/10 px-2 py-0.5 font-mono text-[10.5px] tracking-[0.08em] text-[#6ee7b7]/90">
-                    {skillCount} tools
-                  </span>
+                  <Scramble
+                    text={`${skillCount} tools`}
+                    className="shrink-0 rounded-full border border-[#6ee7b7]/25 bg-[#6ee7b7]/10 px-2 py-0.5 font-mono text-[10.5px] tracking-[0.08em] text-[#6ee7b7]/90"
+                  />
                 </div>
 
-                <div className="relative grid gap-4 px-5 py-5">
+                <div className="panel-scroll relative z-10 grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 py-4">
                   {groups.map((g) => (
                     <div key={g.h}>
                       <p className="mb-2 flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/40">
@@ -161,7 +165,7 @@ export default function Hero({ roleKey, setRoleKey }) {
                           className={`h-1 w-1 rounded-full ${g.hot ? "bg-[#6ee7b7]" : "bg-white/30"}`}
                           aria-hidden="true"
                         />
-                        {g.h}
+                        <Scramble text={g.h} />
                       </p>
                       <ul className="flex flex-wrap gap-1.5">
                         {(g.items || []).slice(0, 6).map((item) => (
@@ -187,7 +191,7 @@ export default function Hero({ roleKey, setRoleKey }) {
                 </div>
 
                 {bars.length ? (
-                  <div className="relative grid gap-2.5 border-t border-white/10 bg-white/[0.02] px-5 py-4">
+                  <div className="relative z-10 grid shrink-0 gap-2.5 border-t border-white/10 bg-white/[0.02] px-5 py-3.5">
                     {bars.map((b) => (
                       <div key={b.n} className="grid gap-1.5">
                         <div className="flex items-baseline justify-between gap-3 font-mono text-[11px]">
@@ -210,11 +214,13 @@ export default function Hero({ roleKey, setRoleKey }) {
                 {showcase ? (
                   <Link
                     href={showcase.caseStudy || `/projects/${showcase.id}`}
-                    className="group/proof relative block border-t border-white/10 bg-white/[0.02] px-5 py-4 no-underline transition-colors hover:bg-white/[0.05]"
+                    className="group/proof relative z-10 block shrink-0 border-t border-white/10 bg-white/[0.02] px-5 py-3.5 no-underline transition-colors hover:bg-white/[0.05]"
                   >
-                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">
-                      Shipped with this stack
-                    </p>
+                    <Scramble
+                      as="p"
+                      text="Shipped with this stack"
+                      className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/35"
+                    />
                     <div className="mt-1.5 flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate font-display text-[14.5px] font-bold text-white/90 group-hover/proof:text-[#c7d4ff]">
@@ -235,9 +241,9 @@ export default function Hero({ roleKey, setRoleKey }) {
 
                 <Link
                   href="/#skills"
-                  className="relative flex items-center justify-center gap-1.5 border-t border-white/10 px-5 py-3 font-mono text-[11.5px] text-white/50 no-underline transition-colors hover:bg-white/[0.03] hover:text-[#c7d4ff]"
+                  className="relative z-10 flex shrink-0 items-center justify-center gap-1.5 border-t border-white/10 px-5 py-2.5 font-mono text-[11.5px] text-white/50 no-underline transition-colors hover:bg-white/[0.03] hover:text-[#c7d4ff]"
                 >
-                  See the full stack <Ico.arrow />
+                  <Scramble text="See the full stack" on="hover" /> <Ico.arrow />
                 </Link>
               </motion.div>
             </AnimatePresence>
