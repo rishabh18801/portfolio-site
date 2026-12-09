@@ -1,11 +1,35 @@
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, readSession } from "@backend/auth";
+import { isBlockedAgent } from "@/lib/bots";
 
 /* One gate in front of everything private: the panel pages and every writing
    endpoint. The route handlers check the session again — this only saves the
    round trip and sends a signed-out browser to the login screen. */
 
+/* Asks AI systems not to train on or reuse what they do fetch. Search engines
+   ignore it; it is not a substitute for the block below. */
+const NO_AI = "noai, noimageai";
+
+function isAdminPath(pathname) {
+  return pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/api/admin/");
+}
+
 export async function middleware(request) {
+  const { pathname } = request.nextUrl;
+
+  if (isBlockedAgent(request.headers.get("user-agent"))) {
+    return new NextResponse("Automated access to this site is not allowed.", {
+      status: 403,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": NO_AI },
+    });
+  }
+
+  const res = isAdminPath(pathname) ? await adminGate(request) : NextResponse.next();
+  res.headers.set("X-Robots-Tag", NO_AI);
+  return res;
+}
+
+async function adminGate(request) {
   const { pathname, search } = request.nextUrl;
 
   /* A mirror (CONTENT_ORIGIN set) has no admin of its own: the panel goes to
@@ -44,5 +68,6 @@ export async function middleware(request) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*", "/api/admin/:path*"],
+  // Every page, file and API route; only Next's own build assets skip it.
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

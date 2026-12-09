@@ -168,3 +168,20 @@ h4 {
 .panel-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.28);
 }
+
+/* Public site copy deterrent (components/CopyGuard.jsx): no text selection or
+   image dragging, except in form fields. */
+.copy-guard body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.copy-guard input,
+.copy-guard textarea,
+.copy-guard select,
+.copy-guard [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.copy-guard img {
+  -webkit-user-drag: none;
+}

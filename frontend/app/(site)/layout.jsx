@@ -1,5 +1,6 @@
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import CopyGuard from "@/components/CopyGuard";
 import { getContent } from "@backend/content/store";
 import { ContentProvider } from "@/lib/content-context";
 import { JsonLd, personSchema, websiteSchema } from "@/lib/seo";
@@ -22,6 +23,7 @@ export default async function SiteLayout({ children }) {
       <main id="main">{children}</main>
       <Footer />
       <JsonLd data={[personSchema(content), websiteSchema(content)]} />
+      <CopyGuard />
     </ContentProvider>
   );
 }
