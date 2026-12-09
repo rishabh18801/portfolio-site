@@ -31,7 +31,7 @@ export const DEFAULT_META = {
     "full-stack developer Noida",
     "Rishabh Jaiswal",
   ].join(", "),
-  siteUrl: "https://portfolio-site-qt9m.onrender.com",
+  siteUrl: "https://rishabh-jaiswal-portfolio.vercel.app",
   ogTitle: "Rishabh Jaiswal — AI & Full-Stack Developer",
   ogDescription:
     "Claude API agents, MCP servers, FastAPI and PostgreSQL backends, Next.js and Go products.",
