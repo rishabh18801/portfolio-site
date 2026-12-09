@@ -1,0 +1,35 @@
+# Render blueprint. Create → Blueprint, point it at this repo, and Render reads
+# this file. The disk is the important part: the admin panel writes to
+# backend/storage, and without a mounted disk every edit is lost on the next
+# deploy, restart or spin-down.
+
+services:
+  - type: web
+    name: portfolio-site
+    runtime: node
+    region: singapore          # closest Render region to India
+    plan: starter              # free has no persistent disk — see the disk block
+    branch: main
+    buildCommand: npm --prefix frontend ci && npm --prefix frontend run build
+    startCommand: npm --prefix frontend run start
+    healthCheckPath: /
+    autoDeploy: true
+
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Point the content store at the mounted disk instead of the repo, so
+      # edits survive a redeploy.
+      - key: CONTENT_DIR
+        value: /var/data/portfolio
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false            # set it in the dashboard, never in this file
+      - key: AUTH_SECRET
+        generateValue: true    # Render generates and stores a random secret
+
+    disk:
+      name: content
+      mountPath: /var/data
+      sizeGB: 1
