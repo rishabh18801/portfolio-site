@@ -1,4 +1,4 @@
-import { promises as fs } from "node:fs";
+import { constants as fsConstants, promises as fs } from "node:fs";
 import path from "node:path";
 import { freshDefaults } from "./defaults";
 import { SECTIONS } from "./schema";
@@ -80,13 +80,40 @@ export async function getSectionData(key) {
   return content[key];
 }
 
+/* Vercel and the like serve from a read-only filesystem. Without this the
+   panel's save surfaces as a bare 500; with it the caller gets a sentence that
+   says what is actually going on. */
+const READ_ONLY_CODES = new Set(["EROFS", "EACCES", "EPERM"]);
+
+export class ReadOnlyStoreError extends Error {
+  constructor(cause) {
+    super(
+      "This deployment serves content read-only, so the change was not saved. " +
+        "Edit on the instance that has the content disk mounted.",
+    );
+    this.name = "ReadOnlyStoreError";
+    this.status = 409;
+    this.cause = cause;
+  }
+}
+
 async function writeOverrides(overrides) {
-  await fs.mkdir(DATA_DIR, { recursive: true });
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+  } catch (err) {
+    if (READ_ONLY_CODES.has(err.code)) throw new ReadOnlyStoreError(err);
+    throw err;
+  }
   const payload = { ...overrides, version: 1, updatedAt: new Date().toISOString() };
   const body = `${JSON.stringify(payload, null, 2)}\n`;
   const tmp = `${FILE}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tmp, body, "utf8");
-  await fs.rename(tmp, FILE); // atomic: a reader never sees half a document
+  try {
+    await fs.writeFile(tmp, body, "utf8");
+    await fs.rename(tmp, FILE); // atomic: a reader never sees half a document
+  } catch (err) {
+    if (READ_ONLY_CODES.has(err.code)) throw new ReadOnlyStoreError(err);
+    throw err;
+  }
   cache = null;
   return payload;
 }
@@ -153,7 +180,14 @@ export async function storeStatus() {
   } catch {
     exists = false;
   }
-  return { file: FILE, exists, edited, updatedAt: overrides.updatedAt ?? null };
+  let writable = true;
+  try {
+    await fs.access(DATA_DIR, fsConstants.W_OK);
+  } catch {
+    writable = false;
+  }
+
+  return { file: FILE, exists, edited, writable, updatedAt: overrides.updatedAt ?? null };
 }
 
 export { FILE as CONTENT_FILE, DATA_DIR as CONTENT_DIR };

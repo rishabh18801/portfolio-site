@@ -54,6 +54,12 @@ export default function Shell({ sections, children }) {
             </button>
           </div>
         </div>
+        {session?.store && session.store.writable === false ? (
+          <p className="border-t border-amber/20 bg-amber/10 px-5 py-1.5 text-center font-ui text-[12.5px] text-amber">
+            This deployment serves content read-only — you can look around, but saving is disabled here.
+            Edit on the instance with the content disk mounted.
+          </p>
+        ) : null}
         {session?.usingDefaultPassword ? (
           <p className="border-t border-amber/20 bg-amber/10 px-5 py-1.5 text-center font-ui text-[12.5px] text-amber">
             You are using the fallback password. Set ADMIN_USERNAME and ADMIN_PASSWORD in .env.local.

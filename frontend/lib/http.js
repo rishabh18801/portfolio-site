@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import path from "node:path";
 import { SESSION_COOKIE, readSession } from "@backend/auth";
 import { HttpError } from "@backend/errors";
+import { ReadOnlyStoreError } from "@backend/content/store";
 import { ValidationError } from "@backend/content/validate";
 
 /* The adapter between Next's request/response objects and the backend, which
@@ -45,6 +46,9 @@ export async function readJson(request) {
 export function toResponse(err) {
   if (err instanceof ValidationError) {
     return NextResponse.json({ error: err.message, errors: err.errors }, { status: 422 });
+  }
+  if (err instanceof ReadOnlyStoreError) {
+    return NextResponse.json({ error: err.message, readOnly: true }, { status: err.status });
   }
   if (err instanceof HttpError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
