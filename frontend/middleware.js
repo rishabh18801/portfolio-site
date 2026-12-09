@@ -7,6 +7,20 @@ import { SESSION_COOKIE, readSession } from "@backend/auth";
 
 export async function middleware(request) {
   const { pathname, search } = request.nextUrl;
+
+  /* A mirror (CONTENT_ORIGIN set) has no admin of its own: the panel goes to
+     the origin, and its write API is closed. */
+  const origin = process.env.CONTENT_ORIGIN?.replace(/\/+$/, "");
+  if (origin) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: `Content is edited on ${origin}/admin.` },
+        { status: 404 },
+      );
+    }
+    return NextResponse.redirect(`${origin}${pathname}${search}`);
+  }
+
   const session = await readSession(request.cookies.get(SESSION_COOKIE)?.value);
 
   const isLogin = pathname === "/admin/login";

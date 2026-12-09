@@ -68,8 +68,38 @@ async function readOverrides() {
   }
 }
 
+/* CONTENT_ORIGIN makes this deployment a read-only mirror of another one
+   (e.g. Vercel mirroring Render): content comes from <origin>/api/content
+   instead of the local file. A short in-memory cache spares the origin, and
+   when it cannot be reached the last copy, or the local content, is served. */
+const CONTENT_ORIGIN = process.env.CONTENT_ORIGIN?.replace(/\/+$/, "") || null;
+const REMOTE_TTL_MS = 30 * 1000;
+let remote = null; // { at, content }
+
+async function readRemote() {
+  if (remote && Date.now() - remote.at < REMOTE_TTL_MS) return remote.content;
+  try {
+    const res = await fetch(`${CONTENT_ORIGIN}/api/content`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const content = await res.json();
+    if (!isPlainObject(content)) throw new Error("not a content document");
+    remote = { at: Date.now(), content };
+    return content;
+  } catch (err) {
+    console.error(`[content] could not read ${CONTENT_ORIGIN}, serving the last copy:`, err.message);
+    return remote?.content ?? null;
+  }
+}
+
 /** The whole site content: defaults with every saved edit applied. */
 export async function getContent() {
+  if (CONTENT_ORIGIN) {
+    const mirrored = await readRemote();
+    if (mirrored) return mergeContent(freshDefaults(), mirrored);
+  }
   const overrides = await readOverrides();
   return mergeContent(freshDefaults(), overrides);
 }

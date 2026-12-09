@@ -17,6 +17,15 @@ const nextConfig = {
   /* lets a verification build run without clobbering a live dev server's .next:
      NEXT_DIST_DIR=.next-check npx next build */
   distDir: process.env.NEXT_DIST_DIR || ".next",
+
+  /* On a mirror (CONTENT_ORIGIN set), images and PDFs uploaded through the
+     origin's admin panel exist only there: fetch any upload this deployment
+     does not have itself from the origin. */
+  async rewrites() {
+    const origin = process.env.CONTENT_ORIGIN?.replace(/\/+$/, "");
+    if (!origin) return [];
+    return { fallback: [{ source: "/uploads/:path*", destination: `${origin}/uploads/:path*` }] };
+  },
 };
 
 export default nextConfig;
