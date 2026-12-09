@@ -7,7 +7,7 @@ import { Ico } from "./icons";
 import { CountUp, Reveal, SectionBg } from "./ui";
 
 export default function Hero({ roleKey, setRoleKey }) {
-  const { profile: PROFILE, stats: STATS, resumes: RESUMES } = useContent();
+  const { profile: PROFILE, stats: STATS, resumes: RESUMES, projects: PROJECTS } = useContent();
   const ROLES = useRoles();
   const SKILL_BARS = useSkillBars();
   const r = ROLES[roleKey] ?? Object.values(ROLES)[0];
@@ -19,6 +19,14 @@ export default function Hero({ roleKey, setRoleKey }) {
   const groups = (r?.skills || []).slice(0, 3);
   const skillCount = (r?.skills || []).reduce((n, g) => n + (g.items?.length || 0), 0);
   const bars = (SKILL_BARS[roleKey] || []).slice(0, 3);
+
+  /* The work behind the stack: the project this role puts forward, so the
+     claims above it have something to point at. Falls back to the first
+     project sharing the role's tag if the slug no longer exists. */
+  const showcase =
+    (PROJECTS || []).find((p) => p.id === r?.showcase) ||
+    (PROJECTS || []).find((p) => p.tag === (roleKey === "full" ? "web" : "ai")) ||
+    null;
 
   return (
     <section id="top" className="glow relative overflow-clip border-b border-line">
@@ -197,6 +205,32 @@ export default function Hero({ roleKey, setRoleKey }) {
                       </div>
                     ))}
                   </div>
+                ) : null}
+
+                {showcase ? (
+                  <Link
+                    href={showcase.caseStudy || `/projects/${showcase.id}`}
+                    className="group/proof relative block border-t border-white/10 bg-white/[0.02] px-5 py-4 no-underline transition-colors hover:bg-white/[0.05]"
+                  >
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">
+                      Shipped with this stack
+                    </p>
+                    <div className="mt-1.5 flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-[14.5px] font-bold text-white/90 group-hover/proof:text-[#c7d4ff]">
+                          {showcase.name}
+                        </p>
+                        <p className="mt-0.5 truncate font-mono text-[11px] text-white/45">
+                          {[showcase.role, showcase.live ? "live" : showcase.note]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                      <span className="mt-0.5 shrink-0 text-white/35 transition-transform duration-200 group-hover/proof:translate-x-0.5 group-hover/proof:text-[#c7d4ff]">
+                        <Ico.arrow />
+                      </span>
+                    </div>
+                  </Link>
                 ) : null}
 
                 <Link

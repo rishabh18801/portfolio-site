@@ -125,6 +125,12 @@ export const SECTIONS = {
       { name: "sub", label: "Stack line", type: "text" },
       { name: "summary", label: "Summary", type: "textarea" },
       {
+        name: "showcase",
+        label: "Showcase project",
+        type: "text",
+        help: "A project slug. Shown in the hero panel as the work behind this stack.",
+      },
+      {
         name: "skills",
         label: "Skill groups",
         type: "objects",

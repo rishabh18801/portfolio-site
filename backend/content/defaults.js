@@ -98,7 +98,14 @@ export const DEFAULT_MARQUEE = [
 
 /* Roles are keyed (ai / full / backend); the admin panel edits them as a list
    so a role can be added, renamed or removed, then they are keyed again. */
-const rolesAsList = Object.entries(ROLES).map(([key, r]) => ({ key, ...r }));
+/* The project each role puts forward in the hero panel, by slug. */
+const ROLE_SHOWCASE = { ai: "crm", full: "plots91", backend: "router" };
+
+const rolesAsList = Object.entries(ROLES).map(([key, r]) => ({
+  key,
+  showcase: ROLE_SHOWCASE[key] ?? "",
+  ...r,
+}));
 const skillBarsAsList = Object.entries(SKILL_BARS).map(([key, bars]) => ({ key, bars }));
 
 export const DEFAULT_CONTENT = {
