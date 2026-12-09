@@ -79,7 +79,7 @@ Features asked for and where they live:
 
 ## Deploy
 
-Vercel: push the repo, import it, no configuration needed. Add the env vars above if you enable mail delivery. The GitHub repo feed revalidates hourly.
+Vercel: push the repo, import it, and set **Root Directory** to `frontend` (Vercel usually picks this itself). Leave the install/build/output commands on their defaults and keep "Include files outside the Root Directory" on, since the app imports `../backend`. Add the env vars above if you enable mail delivery. The GitHub repo feed revalidates hourly.
 
 ---
 
