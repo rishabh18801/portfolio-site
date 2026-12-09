@@ -65,6 +65,30 @@ export async function POST(request) {
     return NextResponse.json({ error: "Too many messages from this address. Try again later." }, { status: 429 });
   }
 
+  /* A host that cannot open SMTP connections (Render's free plan blocks them)
+     hands the checked message to a deployment that can, and passes its answer
+     back unchanged. Never forward to ourselves: that would loop. */
+  const forwardTo = process.env.CONTACT_FORWARD_URL;
+  if (forwardTo && new URL(forwardTo).host !== request.headers.get("host")) {
+    try {
+      const res = await fetch(forwardTo, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, subject, message }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = await res.json().catch(() => ({}));
+      return NextResponse.json(data, { status: res.status });
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error("[contact] forward failed:", err?.message || err);
+      return NextResponse.json(
+        { error: "The message could not be delivered. Please email me directly." },
+        { status: 502 }
+      );
+    }
+  }
+
   if (!MAIL_CONFIGURED) {
     // eslint-disable-next-line no-console
     console.log("[contact] SMTP not configured, logging only", { name, email, subject });

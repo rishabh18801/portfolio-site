@@ -43,3 +43,7 @@ services:
         sync: false
       - key: CONTACT_TO
         sync: false
+      # The free plan blocks outbound SMTP, so the contact form hands each
+      # message to the Vercel deployment, which sends it.
+      - key: CONTACT_FORWARD_URL
+        value: https://rishabh-jaiswal-portfolio.vercel.app/api/contact
