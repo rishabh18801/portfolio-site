@@ -21,6 +21,12 @@ export default function Hero({ roleKey, setRoleKey }) {
   const skillCount = (r?.skills || []).reduce((n, g) => n + (g.items?.length || 0), 0);
   const bars = (SKILL_BARS[roleKey] || []).slice(0, 3);
 
+  /* Every line in the panel decodes out of symbol noise, one beat after the
+     line above it, so the whole card resolves as a wave from top to bottom.
+     beat() is called in render order, so the wave follows the markup. */
+  let line = 0;
+  const beat = () => line++ * 60;
+
   /* The work behind the stack: the project this role puts forward, so the
      claims above it have something to point at. Falls back to the first
      project sharing the role's tag if the slug no longer exists. */
@@ -125,7 +131,7 @@ export default function Hero({ roleKey, setRoleKey }) {
               store. The old panel was a hand-written log that said the same
               thing for all three roles, so the toggle above it changed the
               headline and nothing else. */}
-          <Reveal delay={0.1}>
+          <Reveal delay={0.1} className="lg:-mt-10">
             <AnimatePresence mode="wait">
               <motion.div
                 key={roleKey}
@@ -149,10 +155,11 @@ export default function Hero({ roleKey, setRoleKey }) {
                 <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-3">
                   <span className="truncate font-mono text-[11.5px] text-white/60">
                     <span className="text-white/35">~/</span>
-                    <Scramble text={`${roleKey}.stack`} />
+                    <Scramble text={`${roleKey}.stack`} delay={beat()} />
                   </span>
                   <Scramble
                     text={`${skillCount} tools`}
+                    delay={beat()}
                     className="shrink-0 rounded-full border border-[#6ee7b7]/25 bg-[#6ee7b7]/10 px-2 py-0.5 font-mono text-[10.5px] tracking-[0.08em] text-[#6ee7b7]/90"
                   />
                 </div>
@@ -165,7 +172,7 @@ export default function Hero({ roleKey, setRoleKey }) {
                           className={`h-1 w-1 rounded-full ${g.hot ? "bg-[#6ee7b7]" : "bg-white/30"}`}
                           aria-hidden="true"
                         />
-                        <Scramble text={g.h} />
+                        <Scramble text={g.h} delay={beat()} />
                       </p>
                       <ul className="flex flex-wrap gap-1.5">
                         {(g.items || []).slice(0, 6).map((item) => (
@@ -177,12 +184,12 @@ export default function Hero({ roleKey, setRoleKey }) {
                                 : "border-white/10 bg-white/[0.04] text-white/70"
                             }`}
                           >
-                            {item}
+                            <Scramble text={item} delay={beat()} />
                           </li>
                         ))}
                         {(g.items || []).length > 6 ? (
                           <li className="px-1 py-1 font-mono text-[11.5px] text-white/35">
-                            +{g.items.length - 6}
+                            <Scramble text={`+${g.items.length - 6}`} delay={beat()} />
                           </li>
                         ) : null}
                       </ul>
@@ -192,22 +199,35 @@ export default function Hero({ roleKey, setRoleKey }) {
 
                 {bars.length ? (
                   <div className="relative z-10 grid shrink-0 gap-2.5 border-t border-white/10 bg-white/[0.02] px-5 py-3.5">
-                    {bars.map((b) => (
-                      <div key={b.n} className="grid gap-1.5">
-                        <div className="flex items-baseline justify-between gap-3 font-mono text-[11px]">
-                          <span className="truncate text-white/65">{b.n}</span>
-                          <span className="shrink-0 tabular-nums text-white/35">{b.v}</span>
+                    {bars.map((b) => {
+                      /* one beat for the whole row, so the label, the number
+                         and the bar all move together */
+                      const d = beat();
+                      return (
+                        <div key={b.n} className="grid gap-1.5">
+                          <div className="flex items-baseline justify-between gap-3 font-mono text-[11px]">
+                            <Scramble className="truncate text-white/65" text={b.n} delay={d} />
+                            <Scramble
+                              className="shrink-0 tabular-nums text-white/35"
+                              text={String(b.v)}
+                              delay={d}
+                            />
+                          </div>
+                          <div className="h-1 overflow-hidden rounded-full bg-white/10">
+                            <motion.div
+                              className="h-full rounded-full bg-gradient-to-r from-[#8ea6ff] to-[#6ee7b7]"
+                              initial={reduce ? false : { width: 0 }}
+                              animate={{ width: `${b.v}%` }}
+                              transition={{
+                                duration: 1.4,
+                                delay: d / 1000,
+                                ease: [0.2, 0.7, 0.3, 1],
+                              }}
+                            />
+                          </div>
                         </div>
-                        <div className="h-1 overflow-hidden rounded-full bg-white/10">
-                          <motion.div
-                            className="h-full rounded-full bg-gradient-to-r from-[#8ea6ff] to-[#6ee7b7]"
-                            initial={reduce ? false : { width: 0 }}
-                            animate={{ width: `${b.v}%` }}
-                            transition={{ duration: 0.7, ease: [0.2, 0.7, 0.3, 1] }}
-                          />
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : null}
 
@@ -219,18 +239,25 @@ export default function Hero({ roleKey, setRoleKey }) {
                     <Scramble
                       as="p"
                       text="Shipped with this stack"
+                      delay={beat()}
                       className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/35"
                     />
                     <div className="mt-1.5 flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate font-display text-[14.5px] font-bold text-white/90 group-hover/proof:text-[#c7d4ff]">
-                          {showcase.name}
-                        </p>
-                        <p className="mt-0.5 truncate font-mono text-[11px] text-white/45">
-                          {[showcase.role, showcase.live ? "live" : showcase.note]
+                        <Scramble
+                          as="p"
+                          text={showcase.name}
+                          delay={beat()}
+                          className="truncate font-display text-[14.5px] font-bold text-white/90 group-hover/proof:text-[#c7d4ff]"
+                        />
+                        <Scramble
+                          as="p"
+                          text={[showcase.role, showcase.live ? "live" : showcase.note]
                             .filter(Boolean)
                             .join(" · ")}
-                        </p>
+                          delay={beat()}
+                          className="mt-0.5 truncate font-mono text-[11px] text-white/45"
+                        />
                       </div>
                       <span className="mt-0.5 shrink-0 text-white/35 transition-transform duration-200 group-hover/proof:translate-x-0.5 group-hover/proof:text-[#c7d4ff]">
                         <Ico.arrow />
@@ -243,7 +270,7 @@ export default function Hero({ roleKey, setRoleKey }) {
                   href="/#skills"
                   className="relative z-10 flex shrink-0 items-center justify-center gap-1.5 border-t border-white/10 px-5 py-2.5 font-mono text-[11.5px] text-white/50 no-underline transition-colors hover:bg-white/[0.03] hover:text-[#c7d4ff]"
                 >
-                  <Scramble text="See the full stack" on="hover" /> <Ico.arrow />
+                  <Scramble text="See the full stack" delay={beat()} hover /> <Ico.arrow />
                 </Link>
               </motion.div>
             </AnimatePresence>
