@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useContent, useRoles, useSkillBars } from "@/lib/content-context";
@@ -11,10 +12,51 @@ export default function Hero({ roleKey, setRoleKey }) {
   const { profile: PROFILE, stats: STATS, resumes: RESUMES, projects: PROJECTS } = useContent();
   const ROLES = useRoles();
   const SKILL_BARS = useSkillBars();
+  const reduce = useReducedMotion();
   const r = ROLES[roleKey] ?? Object.values(ROLES)[0];
   const resume = RESUMES.find((x) => x.key === roleKey) ?? RESUMES[0];
+
+  /* The panel re-decodes whenever the role changes, so the hero introduces
+     each profile by itself. Two rules keep that from being annoying: it only
+     runs while the hero is actually on screen, and the visitor's first click
+     on a profile stops it for good - nothing should move the ground under
+     someone who has just made a choice. */
+  const [autoRotate, setAutoRotate] = useState(true);
+  const sectionRef = useRef(null);
+  const keysRef = useRef([]);
+  keysRef.current = Object.keys(ROLES);
+  const roleCount = keysRef.current.length;
+
+  useEffect(() => {
+    if (!autoRotate || reduce || roleCount < 2) return;
+    const el = sectionRef.current;
+    if (!el) return;
+
+    let timer = 0;
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = 0;
+    };
+    const start = () => {
+      stop();
+      timer = setInterval(() => {
+        if (document.hidden) return; // nothing to watch in a background tab
+        const keys = keysRef.current;
+        setRoleKey((k) => keys[(keys.indexOf(k) + 1) % keys.length]);
+      }, 7000); // one full cascade is ~3.5s, then time to read it
+    };
+
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()), {
+      threshold: 0.35,
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      stop();
+    };
+  }, [autoRotate, reduce, roleCount, setRoleKey]);
+
   if (!r) return null;
-  const reduce = useReducedMotion();
 
   /* three groups keeps the hero from growing past the copy beside it */
   const groups = (r?.skills || []).slice(0, 3);
@@ -36,7 +78,7 @@ export default function Hero({ roleKey, setRoleKey }) {
     null;
 
   return (
-    <section id="top" className="glow relative overflow-clip border-b border-line">
+    <section id="top" ref={sectionRef} className="glow relative overflow-clip border-b border-line">
       <SectionBg src="/bg/hero.webp" veilClass="bg-gradient-to-r from-paper/75 via-paper/35 to-paper/10" />
       <div className="wrap relative pb-16 pt-14 sm:pb-20 sm:pt-20">
         <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
@@ -80,7 +122,10 @@ export default function Hero({ roleKey, setRoleKey }) {
                   <button
                     key={k}
                     aria-pressed={active}
-                    onClick={() => setRoleKey(k)}
+                    onClick={() => {
+                      setAutoRotate(false); // their choice wins from here on
+                      setRoleKey(k);
+                    }}
                     className={`seg relative z-10 ${active ? "text-white" : "text-muted hover:text-ink"}`}
                   >
                     {active && (
