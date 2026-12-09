@@ -12,12 +12,26 @@ import { useEffect } from "react";
  * buttons keep working because they write to the clipboard directly.
  */
 
-const isField = (el) => !!el?.closest?.("input, textarea, select, [contenteditable='true']");
+/* Form fields, and anything marked data-allow-copy (the contact details), can
+   still be selected, copied and right-clicked. */
+const isField = (el) => {
+  const node = el?.nodeType === 3 ? el.parentElement : el; // text node → its element
+  return !!node?.closest?.("input, textarea, select, [contenteditable='true'], [data-allow-copy]");
+};
+
+/* Ctrl+C is aimed at the page, not the selected text: allow it only when the
+   whole selection sits inside an allowed area. */
+const selectionAllowed = () => {
+  const sel = window.getSelection();
+  return !!sel && !sel.isCollapsed && isField(sel.anchorNode) && isField(sel.focusNode);
+};
 
 export default function CopyGuard() {
   useEffect(() => {
     const stop = (e) => {
-      if (!isField(e.target)) e.preventDefault();
+      if (isField(e.target)) return;
+      if ((e.type === "copy" || e.type === "cut") && selectionAllowed()) return;
+      e.preventDefault();
     };
 
     const onKey = (e) => {
@@ -28,7 +42,8 @@ export default function CopyGuard() {
         (mod && e.shiftKey && ["i", "j", "c", "k"].includes(key)) || // DevTools panels
         (e.metaKey && e.altKey && ["i", "j", "c", "u"].includes(key)) || // same on macOS
         (mod && ["u", "s", "p"].includes(key)) || // view source, save, print
-        (mod && ["c", "x", "a"].includes(key) && !isField(e.target)); // copy, cut, select all
+        (mod && ["c", "x"].includes(key) && !isField(e.target) && !selectionAllowed()) || // copy, cut
+        (mod && key === "a" && !isField(e.target)); // select all
       if (blocked) {
         e.preventDefault();
         e.stopPropagation();

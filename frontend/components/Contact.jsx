@@ -83,7 +83,8 @@ export default function Contact() {
                 or a Next.js front end. Email is the fastest way to reach me.
               </p>
 
-              <dl className="mt-6 grid gap-2.5">
+              {/* data-allow-copy: the one place the copy guard lets text be selected */}
+              <dl className="mt-6 grid gap-2.5" data-allow-copy>
                 {ROWS(PROFILE).map((r) => {
                   const isCopied = copied === r.lab;
                   return (

@@ -17,7 +17,13 @@ function isAdminPath(pathname) {
 export async function middleware(request) {
   const { pathname } = request.nextUrl;
 
-  if (isBlockedAgent(request.headers.get("user-agent"))) {
+  /* A self-hosted server's image optimizer (/_next/image) fetches the original
+     file from itself with no user agent. Let that through for image files
+     only; every scraping tool sends a user agent and is still checked. */
+  const ua = request.headers.get("user-agent");
+  const optimizerFetch = !ua && /\.(png|jpe?g|webp|avif|gif|svg|ico)$/i.test(pathname);
+
+  if (!optimizerFetch && isBlockedAgent(ua)) {
     return new NextResponse("Automated access to this site is not allowed.", {
       status: 403,
       headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": NO_AI },

@@ -178,7 +178,9 @@ h4 {
 .copy-guard input,
 .copy-guard textarea,
 .copy-guard select,
-.copy-guard [contenteditable="true"] {
+.copy-guard [contenteditable="true"],
+.copy-guard [data-allow-copy],
+.copy-guard [data-allow-copy] * {
   -webkit-user-select: text;
   user-select: text;
 }
