@@ -10,14 +10,13 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const content = await getContent();
-  const { projects } = content;
+  const { projects, profile } = content;
+  /* A summary, not a list of names: Google shows about 155 characters and
+     tends to replace list-like descriptions with text from the page. */
   return pageMetadata(content, {
     path: "/projects",
     title: "Projects",
-    description: `All ${projects.length} builds: ${projects
-      .slice(0, 4)
-      .map((p) => p.name)
-      .join(", ")} and more — the stack behind each and where it runs.`,
+    description: `${projects.length} projects by ${profile.name}: Claude-powered AI agents, an MCP server, FastAPI and Go backends, and Next.js products, each with its stack and live links.`,
   });
 }
 
